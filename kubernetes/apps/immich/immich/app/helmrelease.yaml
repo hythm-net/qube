@@ -31,6 +31,9 @@ spec:
               REDIS_HOSTNAME: immich-valkey
               IMMICH_MACHINE_LEARNING_URL: http://immich-machine-learning:3003
               IMMICH_TELEMETRY_INCLUDE: all
+              # the default '::' makes the OTel exporter (0.300.0, since v3.4.2) build the
+              # invalid base URL http://:::8081/ and answer 400 to every scrape. IPv4-only cluster.
+              IMMICH_HOST: 0.0.0.0
               # the gateways' pods: their X-Forwarded-For carries the client's address
               IMMICH_TRUSTED_PROXIES: 10.244.0.0/16
               # the library is an NFS share; its marker files are checked there anyway
