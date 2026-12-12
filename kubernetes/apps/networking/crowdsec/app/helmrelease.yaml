@@ -32,6 +32,18 @@ spec:
       metrics:
         serviceMonitor:
           enabled: true
+    config:
+      parsers:
+        s02-enrich:
+          # Jellyfin skips the bouncer (its own SecurityPolicy); keep its requests out of the
+          # scenarios too, or their bans would lock the same IP out of the other direct apps
+          jellyfin-whitelist.yaml: |
+            name: hythm/jellyfin-whitelist
+            description: Ignore requests to Jellyfin
+            whitelist:
+              reason: Jellyfin clients trip http-probing
+              expression:
+                - evt.Meta.target_fqdn == 'jellyfin.hythm.net'
     agent:
       isDeployment: true
       hostVarLog: false
