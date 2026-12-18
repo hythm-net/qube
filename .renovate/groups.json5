@@ -38,6 +38,18 @@
       minimumGroupSize: 5,
     },
     {
+      description: "Cap Kubernetes at the newest minor the installed Talos supports: tuppr's upgrade job refuses anything newer (Talos 1.14 supports up to 1.37). Raise this after each Talos minor upgrade",
+      matchDatasources: ["docker"],
+      matchPackageNames: [
+        "/kube-apiserver/",
+        "/kube-controller-manager/",
+        "/kube-proxy/",
+        "/kube-scheduler/",
+        "/kubelet/",
+      ],
+      allowedVersions: "/^v1\\.37\\./",
+    },
+    {
       description: "Talos Group",
       groupName: "talos",
       matchPackageNames: ["siderolabs/talos"],
