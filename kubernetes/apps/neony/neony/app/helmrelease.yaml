@@ -20,7 +20,7 @@ spec:
           app:
             image:
               repository: ghcr.io/hythm-net/neony
-              tag: 0.1.23@sha256:21c793ec8745aaaf110f17fe46273c21133fce72104d5e62078985663739482d
+              tag: 0.1.23-apk1@sha256:91384b41d26b0ba0d517b717f40ccc15764f31f7c56921dc0dc6cb685265b6d4
             env:
               TZ: America/New_York
             probes:
