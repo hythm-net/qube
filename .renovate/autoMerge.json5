@@ -51,6 +51,7 @@
         "/volsync/",
         "/snapshot-controller/",
         "/cloudnative-pg/",
+        "/vchord/",
         "/k8s-gpu-dra-driver/",
         "/tuppr/",
         "/descheduler/",
