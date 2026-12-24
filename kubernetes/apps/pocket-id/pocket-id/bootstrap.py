@@ -18,6 +18,7 @@ otherwise.
     kubernetes/apps/pocket-id/pocket-id/bootstrap.py --email-link Lolla
 
 v2.19 lost every client, group and passkey on the upgrade from v2.18 (2026-10-21; found 10-28).
+v3.3 moved the admin API under /api/admin and renamed /oidc/clients to /clients (2026-12).
 """
 import argparse
 import json
@@ -26,7 +27,7 @@ import urllib.error
 import urllib.request
 
 PROJECT = "8cfc9211-d42e-45af-a73f-1e52d95c417b"  # Bitwarden qube
-API = "https://id.hythm.net/api"
+API = "https://id.hythm.net/api/admin"  # every endpoint used here is admin-only (moved under /api/admin in v3.3)
 ADMIN = "hythm"
 GROUPS = {"family": "Family", "friends": "Friends", "admins": "Admins"}
 ADMIN_GROUPS = ["family", "admins"]
@@ -51,10 +52,11 @@ EMAIL = {
     "smtpPassword": "",
     "smtpTls": "none",
     "smtpSkipCertVerify": "false",
-    "emailOneTimeAccessAsAdminEnabled": "true",
-    "emailOneTimeAccessAsUnauthenticatedEnabled": "false",
-    "emailLoginNotificationMode": "browserRecognition",
-    "emailApiKeyExpirationEnabled": "true",
+    "smtpEnabled": "true",
+    # v3: no login codes by email, for users or admins (the passkey is the only way in). Admins can
+    # always email a sign-in link, and sign-in alerts for unknown browsers are built in.
+    "emailLoginCodes": "disabled",
+    "emailLoginCodesForAdmins": "false",
 }
 
 
@@ -106,10 +108,10 @@ def main() -> None:
         print(f"emailed {args.email_link} a sign-in link (24h)")
         return
 
-    config = {c["key"]: c["value"] for c in api("/application-configuration/all")}
+    config = {c["key"]: c["value"] for c in api("/application-configuration")}
     if any(config.get(k) != v for k, v in EMAIL.items()):
         api("/application-configuration", "PUT", {**config, **EMAIL})
-    print(f"email: {EMAIL['smtpFrom']} via {EMAIL['smtpHost']}, sign-in alerts: {EMAIL['emailLoginNotificationMode']}")
+    print(f"email: {EMAIL['smtpFrom']} via {EMAIL['smtpHost']}, login codes: {EMAIL['emailLoginCodes']}")
 
     groups = {g["name"]: g["id"] for g in api("/user-groups?pagination%5Blimit%5D=100")["data"]}
     for name, friendly in GROUPS.items():
@@ -123,19 +125,19 @@ def main() -> None:
 
     for cid, (name, skey, allowed, callbacks) in CLIENTS.items():
         body = {"name": name, "callbackURLs": callbacks, "isGroupRestricted": True, "pkceEnabled": False, "isPublic": False}
-        if api.exists(f"/oidc/clients/{cid}"):
-            api(f"/oidc/clients/{cid}", "PUT", body)
+        if api.exists(f"/clients/{cid}"):
+            api(f"/clients/{cid}", "PUT", body)
         else:
-            api("/oidc/clients", "POST", {**body, "id": cid})
+            api("/clients", "POST", {**body, "id": cid})
         want = s[skey]
-        existing = api(f"/oidc/clients/{cid}/secrets")
+        existing = api(f"/clients/{cid}/secrets")
         if not any(x["prefix"] == want[:4] for x in existing):
-            api(f"/oidc/clients/{cid}/secrets", "POST", {"secret": want})
-        for x in api(f"/oidc/clients/{cid}/secrets"):  # a new client also gets a generated secret: drop it
+            api(f"/clients/{cid}/secrets", "POST", {"secret": want})
+        for x in api(f"/clients/{cid}/secrets"):  # a new client also gets a generated secret: drop it
             if x["prefix"] != want[:4]:
-                api(f"/oidc/clients/{cid}/secrets/{x['id']}", "DELETE")
-        api(f"/oidc/clients/{cid}/allowed-user-groups", "PUT", {"userGroupIds": [groups[g] for g in allowed]})
-        print(f"client {cid}: groups {allowed}, {len(api(f'/oidc/clients/{cid}/secrets'))} secret, {len(callbacks)} callbacks")
+                api(f"/clients/{cid}/secrets/{x['id']}", "DELETE")
+        api(f"/clients/{cid}/allowed-user-groups", "PUT", {"userGroupIds": [groups[g] for g in allowed]})
+        print(f"client {cid}: groups {allowed}, {len(api(f'/clients/{cid}/secrets'))} secret, {len(callbacks)} callbacks")
 
 
 if __name__ == "__main__":
