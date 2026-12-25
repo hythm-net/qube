@@ -6,7 +6,7 @@ metadata:
   name: immich-postgres
 spec:
   instances: 1
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-standard-bookworm
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-standard-bookworm
   postgresql:
     extensions:
       # pgvector ships in the standard image; VectorChord is mounted from its own image
